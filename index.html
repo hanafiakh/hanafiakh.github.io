@@ -135,6 +135,12 @@ footer .brandline{font-size:15px;font-weight:800;color:var(--navy);margin-top:8p
 .sheet h4{font-size:16px;color:var(--navy);margin:16px 0 8px}
 .sheet p{font-size:15px;line-height:1.85}
 .sheet ul{padding-inline-start:20px;font-size:14.5px;line-height:1.95}
+.rating{margin-top:20px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px}
+.rating h4{margin:0 0 4px}
+.rating .note{font-size:13px;color:var(--muted)}
+.stars{display:flex;justify-content:center;gap:2px;margin-top:6px}
+.star{background:none;border:0;font-size:34px;line-height:1.2;padding:4px 6px;color:var(--muted);cursor:pointer}
+.star.on{color:#f0a500}
 </style>
 </head>
 <body>
@@ -353,8 +359,34 @@ function openDetail(a){
     +'<a class="big-dl" href="'+esc(a.downloadUrl)+'">⬇ تحميل التطبيق</a>'
     +(a.shortDescription?'<p>'+esc(a.shortDescription)+'</p>':"")
     +(a.description?'<h4>حول التطبيق</h4><p>'+esc(a.description)+'</p>':"")
-    +(feats?'<h4>المميزات</h4><ul>'+feats+'</ul>':"");
+    +(feats?'<h4>المميزات</h4><ul>'+feats+'</ul>':"")
+    +'<div class="rating"><h4>قيّم هذا التطبيق</h4>'
+    +'<div class="note" id="ratingNote"></div><div class="stars" id="ratingStars"></div></div>';
   modal.classList.add("open");
+  initRating(a);
+}
+
+function initRating(a){
+  var key="hanafi-rating-"+a.id, box=$("ratingStars"), note=$("ratingNote");
+  if(!box||!note)return;
+  function paint(){
+    var rating=parseInt(localStorage.getItem(key)||"0",10)||0;
+    box.innerHTML="";
+    for(var i=1;i<=5;i++){(function(v){
+      var b=document.createElement("button");
+      b.type="button";b.className="star"+(v<=rating?" on":"");
+      b.textContent=v<=rating?"★":"☆";
+      b.setAttribute("aria-label",v+" نجوم");
+      b.addEventListener("click",function(){
+        localStorage.setItem(key,String(v));paint();
+      });
+      box.appendChild(b);
+    })(i);}
+    note.textContent=rating>0
+      ?"تقييمك: "+rating+" من 5 — محفوظ على جهازك"
+      :"اضغط نجمة لتقييم التطبيق، ويُحفظ تقييمك على جهازك";
+  }
+  paint();
 }
 $("closeModal").addEventListener("click",function(){modal.classList.remove("open");});
 modal.addEventListener("click",function(e){if(e.target===modal)modal.classList.remove("open");});
