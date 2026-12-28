@@ -71,23 +71,17 @@ header{position:sticky;top:0;z-index:40;background:var(--header);backdrop-filter
 .banner-meta{text-align:center;margin-top:8px;font-size:13px;color:var(--muted);font-weight:600}
 .banner-meta b{color:var(--blue)}
 
-/* الأقسام وبطاقاتها الأفقية مثل الصورة */
-section{margin-top:8px}
-.sec-head{display:flex;align-items:center;justify-content:space-between;padding:20px 0 12px}
-.sec-head h2{font-size:17px;font-weight:800;color:var(--ink)}
-.more{font-size:13px;font-weight:600;color:var(--muted);padding:6px}
-.hscroll{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;
-  scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
-.hscroll::-webkit-scrollbar{display:none}
-.app-card{flex:0 0 118px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);
+/* شبكة واحدة بلا تقسيم: كل صف ثلاثة تطبيقات والبقية أسفلها بالترتيب */
+.apps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.app-card{background:var(--card);border:1px solid var(--line);
   border-radius:16px;padding:14px 10px 12px;text-align:center;box-shadow:var(--shadow);cursor:pointer;
   display:flex;flex-direction:column;align-items:center}
 .app-card img{width:54px;height:54px;border-radius:14px;object-fit:cover}
 .app-card .nm{font-size:13px;font-weight:800;margin-top:10px;line-height:1.45;height:46px;
   display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
 .app-card .cat{font-size:11px;color:var(--muted);line-height:1.4;height:30px;overflow:hidden}
-.app-card .meta{font-size:11px;color:var(--muted);height:18px;line-height:18px}
-.dl-btn{display:block;width:100%;margin-top:10px;background:linear-gradient(90deg,var(--cyan),var(--blue));
+.app-card .meta{font-size:11px;color:var(--muted);height:18px;line-height:18px;margin-bottom:10px}
+.dl-btn{display:block;width:100%;margin-top:auto;background:linear-gradient(90deg,var(--cyan),var(--blue));
   color:#fff;font-size:13px;font-weight:800;padding:8px 0;border-radius:999px;text-align:center}
 .dl-btn:active{opacity:.85}
 .empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:15px;display:none}
@@ -202,23 +196,7 @@ footer .brandline{font-size:15px;font-weight:800;color:var(--navy);margin-top:8p
 
   <div class="loading" id="loading">جارٍ تحميل التطبيقات…</div>
 
-  <section id="secNew" style="display:none">
-    <div class="sec-head"><h2>التطبيقات الجديدة</h2>
-      <button class="more" data-more>عرض الكل</button></div>
-    <div class="hscroll" id="rowNew"></div>
-  </section>
-
-  <section id="secPopular" style="display:none">
-    <div class="sec-head"><h2>التطبيقات الشائعة</h2>
-      <button class="more" data-more>عرض الكل</button></div>
-    <div class="hscroll" id="rowPopular"></div>
-  </section>
-
-  <section id="secAll" style="display:none">
-    <div class="sec-head"><h2>كل تطبيقات الحنفي</h2>
-      <button class="more" data-more>عرض الكل</button></div>
-    <div class="hscroll" id="rowAll"></div>
-  </section>
+  <div class="apps-grid" id="appsGrid" style="display:none"></div>
 
   <div class="empty" id="noResults">لا توجد تطبيقات مطابقة لبحثك.</div>
 
@@ -302,14 +280,11 @@ $("menuBtn").addEventListener("click",function(e){e.stopPropagation();panel.clas
 document.addEventListener("click",function(e){if(!panel.contains(e.target))panel.classList.remove("open");});
 function showAll(){
   panel.classList.remove("open");$("searchInput").value="";filter("");
-  $("secAll").scrollIntoView({behavior:"smooth"});
+  $("appsGrid").scrollIntoView({behavior:"smooth"});
 }
 $("allAppsItem").addEventListener("click",showAll);
 $("aboutItem").addEventListener("click",function(){
   panel.classList.remove("open");$("about").scrollIntoView({behavior:"smooth"});
-});
-Array.prototype.forEach.call(document.querySelectorAll("[data-more]"),function(b){
-  b.addEventListener("click",showAll);
 });
 
 /* البيانات والعرض */
@@ -328,25 +303,18 @@ function card(a){
   return el;
 }
 function render(){
-  var rows=[["rowNew",apps],["rowPopular",apps.slice().reverse()],["rowAll",apps]];
-  rows.forEach(function(pair){
-    var row=$(pair[0]);row.innerHTML="";
-    pair[1].forEach(function(a){row.appendChild(card(a));});
-  });
-  ["secNew","secPopular","secAll"].forEach(function(id){
-    $(id).style.display=apps.length?"":"none";});
+  var grid=$("appsGrid");grid.innerHTML="";
+  apps.forEach(function(a){grid.appendChild(card(a));});
+  grid.style.display=apps.length?"":"none";
   $("loading").style.display="none";
 }
 function filter(q){
   q=(q||"").trim().toLowerCase();var shown=0;
-  [["rowNew","secNew"],["rowPopular","secPopular"],["rowAll","secAll"]].forEach(function(pair){
-    var any=false;
-    Array.prototype.forEach.call($(pair[0]).children,function(c){
-      var ok=!q||c.dataset.search.indexOf(q)>-1;
-      c.style.display=ok?"":"none";if(ok){any=true;shown++;}
-    });
-    $(pair[1]).style.display=any?"":"none";
+  Array.prototype.forEach.call($("appsGrid").children,function(c){
+    var ok=!q||c.dataset.search.indexOf(q)>-1;
+    c.style.display=ok?"":"none";if(ok)shown++;
   });
+  $("appsGrid").style.display=shown?"":"none";
   $("noResults").style.display=(q&&!shown)?"block":"none";
 }
 $("searchInput").addEventListener("input",function(){filter(this.value);});
